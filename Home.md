@@ -47,7 +47,7 @@ For work with range values could use such functions: in/or. Also could apply wit
    matches(data).as(
       or(1, 2),    () ->  System.out.println("1 or 2");
       in(3, 6),    () ->  System.out.println("between 3 and 6");
-      7,           () ->  System.out.println("7");        
+      in(7),       () ->  System.out.println("7");        
       Null.class,  () ->  System.out.println("Null value "),
       Else.class,  () ->  System.out.println("Default value: " + data)
    );
@@ -56,14 +56,20 @@ For work with range values could use such functions: in/or. Also could apply wit
 *Tuple pattern* allow test for equality multiple pieces with constants.
 
 ```Java
+
+   let (side, width) = border;	
+
    switch (side, width) {
       case "top",    25 -> System.out.println("top");
       case "bottom", 30 -> System.out.println("bottom");
       case "left",   15 -> System.out.println("left");        
-      case "right",  15 -> System.out.println("right"); 
-      case null         -> System.out.println("Null value ");
+      case "right",  15 -> System.out.println("right");
       default           -> System.out.println("Default value ");
    };
+   
+   for ((side, width) : listBorders) {
+	  System.out.println("border: " + [side + "," + width]); 	
+   }
 ```
 Using this library developer can write in the following way.
 
@@ -72,15 +78,46 @@ Using this library developer can write in the following way.
    import org.kl.state.Else;
    import org.kl.state.Null;
    import static org.kl.pattern.TuplePattern.matches;
+   import static org.kl.pattern.TuplePattern.let;
 
+   let(border, (String side, int width) -> {
+      System.out.println("border: " + [side + "," + width]);
+   });
+   
    matches(side, width,
-      "top",    25,  () -> System.out.println("top");
-      "bottom", 30,  () -> System.out.println("bottom");
-      "left",   15,  () -> System.out.println("left");        
-      "right",  15,  () -> System.out.println("right");         
-      Null.class,    () -> System.out.println("Null value"),
+      "top",    25,  () -> System.out.println("top"),
+      "bottom", 30,  () -> System.out.println("bottom"),
+      "left",   15,  () -> System.out.println("left"),        
+      "right",  15,  () -> System.out.println("right"),
       Else.class,    () -> System.out.println("Default value")
    );
+   
+   foreach(listBorders, (String side, int width) -> {
+	  System.out.println("border: " + [side + "," + width]); 	
+   }
+```
+
+Using Java 11 feature, we can deduce types parameters. 
+Also could apply with another form. 
+
+```Java
+
+   let(border, (var side, var width) -> {
+      System.out.println("border: " + side + "," + width);
+   });
+   
+   Tuple borderLeft = Tuple.of("top", 25);
+   Tuple borderRight = Tuple.of("bottom", 30);
+   
+   matches(side, width).as(
+      borderLeft,  () -> System.out.println("top"),
+      borderRight, () -> System.out.println("bottom"),
+      Else.class,  () -> System.out.println("Default value")
+   );
+   
+   foreach(listBorders, (var side, var width) -> {
+	  System.out.println("border: " + side + "," + width); 	
+   }
 ```
 
 *Type test pattern* allow match type and then extract value.
@@ -117,9 +154,10 @@ Using this library developer can write in the following way.
 This pattern give simplify work with union types. Also could apply with another form. 
 	
 ```Java
-   import java.util.Union;
+   import org.kl.util.Union;
    
-   Union value = ...;
+   Union value = Union.of(Integer.class, String.class);
+   value.set(5);
    
    matches(value).as(
       Integer.class, i -> out.println("number: " + i),
@@ -401,15 +439,15 @@ Also this pattern give simplify work with Optional<<V>>, Expected<T, E>.
    );
    
    matches(value).as(
-      Optional::error, e -> out.println("get error: " + e),
-      Optional::value, v -> out.println("get value: " + v)
+      Expected::error, e -> out.println("get error: " + e),
+      Expected::value, v -> out.println("get value: " + v)
    );
 ```	
 
 *Sequence pattern* allow processing on data sequence.
 
 ```Java
-   List<Integer> list = ...;
+   List<Integer> list = List.of(1, 2, 3);
   
    switch (list) {
       case empty()       -> System.out.println("Empty value");
@@ -428,7 +466,7 @@ Using this library developer can write in the following way.
    import org.kl.state.Else;
    import static org.kl.pattern.SequencePattern.matches;
 
-   List<Integer> list = ...;
+   List<Integer> list = List.of(1, 2, 3);
 
    matches(figure,
       empty()   () -> System.out.println("Empty value"),
@@ -460,9 +498,10 @@ Also could apply with another form.
 
 *Common pattern* contains general constructions which could be useful.
 
-```Java
-    Rectangle rect = new Rectangle();
-    
+```Java 11
+    lazy var rect = new Rectangle();
+    var result = rect ?: new Rectangle();
+	
     with(rect) {
         setWidth(5);
         setHeight(10);
@@ -479,8 +518,11 @@ Using this library developer can write in the following way.
 ```Java
    import static org.kl.pattern.CommonPattern.with;
    import static org.kl.pattern.CommonPattern.when;
+   import static org.kl.pattern.CommonPattern.lazy;
+   import static org.kl.pattern.CommonPattern.elvis;
 
-   Rectangle rect = new Rectangle();
+   var rect = lazy(Rectangle::new);
+   var result = elvis(rect.get(), new Rectangle());
    
    with(rect, it -> {
        it.setWidth(5);
@@ -495,6 +537,5 @@ Using this library developer can write in the following way.
 
 Requirements:<br/>
 JDK: Java 8, 11
-
 
 
